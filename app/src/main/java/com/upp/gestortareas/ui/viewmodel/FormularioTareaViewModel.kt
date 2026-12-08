@@ -83,7 +83,7 @@ class FormularioTareaViewModel(
                         )
                     }
                 }
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 _uiState.update {
                     it.copy(
                         cargandoInicial = false,
@@ -183,7 +183,7 @@ class FormularioTareaViewModel(
                         }
                     }
                 }
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 _uiState.update {
                     it.copy(
                         guardando = false,
