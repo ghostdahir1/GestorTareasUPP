@@ -86,6 +86,10 @@ fun DetalleTareaScreen(
         }
     }
 
+    LaunchedEffect(uiState.mensajeEliminada) {
+        uiState.mensajeEliminada?.let(onEliminadaConMensaje)
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -119,6 +123,7 @@ fun DetalleTareaScreen(
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
     ) { innerPadding ->
+        val tarea = uiState.tarea
         when {
             uiState.cargando -> {
                 Box(
@@ -131,7 +136,7 @@ fun DetalleTareaScreen(
                 }
             }
 
-            uiState.tarea == null -> {
+            tarea == null -> {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -146,7 +151,6 @@ fun DetalleTareaScreen(
             }
 
             else -> {
-                val tarea = uiState.tarea!!
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -294,9 +298,7 @@ fun DetalleTareaScreen(
     if (uiState.mostrarDialogoEliminar && tareaActual != null) {
         ConfirmDeleteDialog(
             tituloTarea = tareaActual.titulo,
-            onConfirmar = {
-                viewModel.confirmarEliminacion(onEliminada = onEliminadaConMensaje)
-            },
+            onConfirmar = viewModel::confirmarEliminacion,
             onCancelar = viewModel::cancelarEliminacion
         )
     }

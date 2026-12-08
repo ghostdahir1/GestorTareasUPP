@@ -41,7 +41,7 @@ class ListaTareasViewModel(
         tareaAEliminarFlow,
         mensajeFlow
     ) { todasLasTareas, textoBusqueda, filtro, tareaEliminar, mensaje ->
-        val consulta = textoBusqueda.trim().lowercase()
+        val consulta = textoBusqueda.trim()
 
         val filtradas = todasLasTareas.filter { tarea ->
             val cumpleEstado = when (filtro) {
@@ -50,9 +50,9 @@ class ListaTareasViewModel(
                 EstadoFiltro.COMPLETADAS -> tarea.completada
             }
             val cumpleBusqueda = consulta.isEmpty() ||
-                tarea.titulo.lowercase().contains(consulta) ||
-                tarea.materia.lowercase().contains(consulta) ||
-                tarea.descripcion.lowercase().contains(consulta)
+                tarea.titulo.contains(consulta, ignoreCase = true) ||
+                tarea.materia.contains(consulta, ignoreCase = true) ||
+                tarea.descripcion.contains(consulta, ignoreCase = true)
             cumpleEstado && cumpleBusqueda
         }
 
@@ -88,13 +88,13 @@ class ListaTareasViewModel(
         viewModelScope.launch {
             try {
                 val nuevoEstado = !tarea.completada
-                repository.cambiarEstadoCompletada(tarea, nuevoEstado)
-                mensajeFlow.value = if (nuevoEstado) {
-                    "Tarea marcada como completada."
-                } else {
-                    "Tarea marcada como pendiente."
+                val actualizada = repository.cambiarEstadoCompletada(tarea, nuevoEstado)
+                mensajeFlow.value = when {
+                    !actualizada -> "El registro ya no existe en la base de datos."
+                    nuevoEstado -> "Tarea marcada como completada."
+                    else -> "Tarea marcada como pendiente."
                 }
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 mensajeFlow.value = "No se pudo actualizar el estado de la tarea."
             }
         }
@@ -110,17 +110,17 @@ class ListaTareasViewModel(
 
     fun confirmarEliminacion() {
         val tarea = tareaAEliminarFlow.value ?: return
+        // Cerrar el diálogo antes de lanzar evita una segunda eliminación por doble toque.
+        tareaAEliminarFlow.value = null
         viewModelScope.launch {
             try {
                 val eliminada = repository.eliminarTarea(tarea)
-                tareaAEliminarFlow.value = null
                 mensajeFlow.value = if (eliminada) {
                     "Tarea «${tarea.titulo}» eliminada correctamente."
                 } else {
                     "El registro ya no existe en la base de datos."
                 }
-            } catch (e: Exception) {
-                tareaAEliminarFlow.value = null
+            } catch (_: Exception) {
                 mensajeFlow.value = "Error al eliminar la tarea."
             }
         }
